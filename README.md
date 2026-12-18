@@ -12,8 +12,8 @@ rule-bending relics on floors 3 and 6.
 The hook is **the Chain**: playing cards of the same type — attack,
 skill, power — back-to-back stacks a damage multiplier (×1.25, ×1.5,
 ×1.75…), so the order you play a hand matters as much as its contents.
-21 original cards (multi-hit barrages, poison blooms, an executioner
-that doubles against poisoned prey, holo-rare finishers), 6 relics,
+24 original cards (multi-hit barrages, poison blooms, an executioner
+that doubles against poisoned prey, holo-rare finishers), 8 relics, branching paths with elites, events, shops and campfires,
 enemy intents you can plan around, block that resets each turn, poison
 that ticks and decays, achievements, a date-seeded daily climb with a
 streak, persistent best score, keyboard play (1–9, Space), sound, and
