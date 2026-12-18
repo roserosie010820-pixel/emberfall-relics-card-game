@@ -1,0 +1,430 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Emberfall Relics — a deckbuilding climb</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--gold:#e8b64c;--gold2:#f6d98a;--ink:#f3ead8;--mut:#b8a888;--red:#e4573d;--teal:#3ec6b8;--vio:#9a6ee8;--panel:rgba(24,18,12,.82);--line:rgba(232,182,76,.35)}
+html,body{height:100%}
+body{font-family:Georgia,'Palatino Linotype',serif;color:var(--ink);overflow:hidden;
+background:radial-gradient(1200px 700px at 50% -10%,#4a2c14 0%,transparent 60%),
+radial-gradient(900px 600px at 85% 110%,#173a33 0%,transparent 55%),
+linear-gradient(160deg,#1c120a,#120d09 55%,#0d1412)}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.5;
+background-image:radial-gradient(rgba(246,217,138,.14) 1px,transparent 1.4px);background-size:26px 26px}
+#app{position:relative;height:100%;display:flex;flex-direction:column;max-width:1280px;margin:0 auto;padding:10px 16px}
+header{display:flex;align-items:center;gap:14px;padding:4px 2px 8px}
+h1{font-size:26px;letter-spacing:.14em;color:var(--gold2);text-shadow:0 2px 14px rgba(232,182,76,.35);white-space:nowrap}
+h1 small{display:block;font-size:10px;letter-spacing:.34em;color:var(--mut)}
+.hud{display:flex;gap:8px;margin-left:auto;flex-wrap:wrap;justify-content:flex-end}
+.pill{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:5px 13px;font-size:14px}
+.pill b{color:var(--gold2)}
+button{font-family:inherit;cursor:pointer}
+.iconbtn{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:13px}
+.iconbtn:hover{border-color:var(--gold)}
+#map{display:flex;gap:6px;align-items:center;padding:2px 2px 8px}
+.node{flex:1;text-align:center;font-size:11px;letter-spacing:.08em;color:var(--mut);padding:5px 0;border:1px solid rgba(232,182,76,.18);border-radius:8px;background:rgba(0,0,0,.25)}
+.node.done{color:#0f0c08;background:linear-gradient(180deg,var(--gold2),var(--gold));font-weight:bold}
+.node.now{color:var(--gold2);border-color:var(--gold);box-shadow:0 0 14px rgba(232,182,76,.35)}
+#stage{flex:1;display:grid;grid-template-columns:250px 1fr 250px;gap:14px;min-height:0}
+.fighter{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;align-items:center;gap:8px;box-shadow:0 18px 40px rgba(0,0,0,.45)}
+.fighter .face{font-size:62px;line-height:1.15;filter:drop-shadow(0 10px 18px rgba(0,0,0,.6));transition:transform .18s}
+.fighter.hit .face{transform:translateX(8px) rotate(3deg)}
+.fighter.enemy.hit .face{transform:translateX(-8px) rotate(-3deg)}
+.fighter h2{font-size:19px;letter-spacing:.06em;color:var(--gold2);text-align:center}
+.fighter .sub{font-size:12px;color:var(--mut);text-align:center;min-height:28px}
+.bar{width:100%;height:18px;background:#2a1c10;border:1px solid var(--line);border-radius:999px;overflow:hidden;position:relative}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#b53a24,#e4573d,#f0835f);transition:width .45s cubic-bezier(.2,.8,.2,1)}
+.bar span{position:absolute;inset:0;text-align:center;font-size:12px;line-height:17px;text-shadow:0 1px 3px #000}
+.chips{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;min-height:26px}
+.chip{font-size:12px;padding:3px 10px;border-radius:999px;border:1px solid var(--line);background:rgba(0,0,0,.35)}
+.chip.block{color:#9fd8ff}.chip.poison{color:#a8e063}.chip.str{color:#ffb27d}.chip.weak{color:#d3b8ff}
+#intent{font-size:14px;color:#ffd9a8;background:rgba(180,60,30,.22);border:1px solid rgba(228,87,61,.5);border-radius:10px;padding:7px 12px;text-align:center}
+#center{display:flex;flex-direction:column;gap:10px;min-width:0}
+#log{flex:1;background:rgba(10,8,6,.55);border:1px solid rgba(232,182,76,.2);border-radius:16px;padding:12px 16px;overflow-y:auto;font-size:14.5px;line-height:1.55}
+#log p{opacity:.92}#log p b{color:var(--gold2)}#log .sys{color:var(--mut);font-style:italic}
+#relics{display:flex;gap:8px;flex-wrap:wrap;min-height:34px;align-items:center}
+.relic{font-size:13px;background:linear-gradient(180deg,rgba(232,182,76,.22),rgba(232,182,76,.08));border:1px solid var(--line);border-radius:10px;padding:6px 11px}
+#controls{display:flex;gap:10px;align-items:center}
+#energy{font-size:20px;color:var(--teal);letter-spacing:.2em;text-shadow:0 0 12px rgba(62,198,184,.6)}
+#chain{font-size:14px;color:var(--vio);min-height:20px}
+#endturn{margin-left:auto;background:linear-gradient(180deg,#f6d98a,#d99a2b);color:#241505;border:none;border-radius:12px;padding:13px 30px;font-size:17px;font-weight:bold;letter-spacing:.08em;box-shadow:0 8px 24px rgba(217,154,43,.4)}
+#endturn:hover{filter:brightness(1.08)}#endturn:disabled{opacity:.45;cursor:default}
+#hand{display:flex;gap:10px;justify-content:center;align-items:flex-end;padding:6px 4px 2px;min-height:172px}
+.card{width:132px;height:168px;border-radius:14px;padding:10px 10px 8px;position:relative;cursor:pointer;flex:none;
+background:linear-gradient(165deg,#3a2a16,#241708 60%,#1a1206);border:2px solid #8a6a2f;
+box-shadow:0 12px 26px rgba(0,0,0,.55);transition:transform .16s,box-shadow .16s;user-select:none}
+.card:hover{transform:translateY(-16px) scale(1.04);box-shadow:0 22px 36px rgba(0,0,0,.6),0 0 0 1px var(--gold)}
+.card.rare{border-color:var(--gold);background:linear-gradient(165deg,#5a3d12,#2c1c07 60%,#1d1305)}
+.card.rare::after{content:"";position:absolute;inset:0;border-radius:12px;pointer-events:none;
+background:linear-gradient(115deg,transparent 30%,rgba(246,217,138,.28) 48%,transparent 62%);background-size:250% 100%;animation:sheen 2.6s linear infinite}
+@keyframes sheen{from{background-position:120% 0}to{background-position:-120% 0}}
+.card.skill{border-color:#2f7a72}.card.power{border-color:#6b4bb5}
+.card.cant{opacity:.48;filter:saturate(.5)}
+.card .cost{position:absolute;top:-9px;left:-9px;width:34px;height:34px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#7fe8da,#1d7a6e);color:#04231e;font-weight:bold;font-size:18px;display:flex;align-items:center;justify-content:center;border:2px solid #bff5ec;z-index:2}
+.card h3{font-size:15.5px;color:var(--gold2);text-align:center;min-height:36px;display:flex;align-items:center;justify-content:center}
+.card .art{font-size:36px;text-align:center;padding:4px 0 2px;filter:drop-shadow(0 6px 10px rgba(0,0,0,.6))}
+.card .type{text-align:center;font-size:10px;letter-spacing:.28em;color:var(--mut);text-transform:uppercase}
+.card .txt{font-size:12.5px;line-height:1.4;text-align:center;padding-top:5px}
+.card .key{position:absolute;bottom:6px;right:9px;font-size:10px;color:var(--mut)}
+.piles{display:flex;gap:8px;font-size:13px;color:var(--mut)}
+.overlay{position:fixed;inset:0;background:rgba(8,5,3,.78);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;z-index:20}
+.panel{background:linear-gradient(170deg,#2c1f10,#17100a);border:1px solid var(--gold);border-radius:20px;padding:30px 36px;max-width:860px;width:92%;text-align:center;box-shadow:0 30px 80px rgba(0,0,0,.7);max-height:92vh;overflow-y:auto}
+.panel h2{font-size:32px;color:var(--gold2);letter-spacing:.1em;margin-bottom:8px}
+.panel p{color:var(--mut);line-height:1.6;margin-bottom:14px}
+.choices{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin:14px 0}
+.choices .card{width:160px;height:214px}
+.bigbtn{background:linear-gradient(180deg,#f6d98a,#d99a2b);color:#241505;border:none;border-radius:12px;padding:13px 34px;font-size:17px;font-weight:bold;letter-spacing:.06em;margin:6px}
+.ghostbtn{background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:12px 26px;font-size:15px;margin:6px}
+.float{position:fixed;font-size:30px;font-weight:bold;color:#ffb27d;text-shadow:0 2px 10px #000;pointer-events:none;z-index:30;animation:rise 1s ease-out forwards}
+@keyframes rise{from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(-64px)}}
+.hidden{display:none!important}
+@media(max-width:900px){#hand{justify-content:flex-start;overflow-x:auto}#stage{grid-template-columns:1fr 1fr}#center{grid-column:1/3;order:3}#log{max-height:110px}
+.card{width:104px;height:150px}.card .art{font-size:32px}.card .txt{font-size:11px}h1{font-size:19px}.fighter .face{font-size:56px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<div id="app">
+<header><h1>EMBERFALL<small>RELIC CLIMB</small></h1>
+<div class="hud">
+<span class="pill">🪙 <b id="gold">0</b></span>
+<span class="pill">🃏 Deck <b id="deckn">10</b></span>
+<span class="pill">🏆 Score <b id="score">0</b></span>
+<span class="pill">🔥 Best chain <b id="bestchain">0</b></span>
+<button class="iconbtn" id="dailybtn">📅 Daily</button>
+<button class="iconbtn" id="soundbtn">🔊</button>
+<button class="iconbtn" id="helpbtn">? Rules</button>
+</div></header>
+<div id="map"></div>
+<div id="stage">
+<section class="fighter" id="heroBox"><div class="face" id="heroFace">🧙</div><h2 id="heroName">The Emberkeeper</h2>
+<div class="sub">Chain same-type cards to multiply damage. Block resets each turn.</div>
+<div class="bar"><i id="heroBar"></i><span id="heroHp"></span></div><div class="chips" id="heroChips"></div>
+<div class="piles"><span>Draw <b id="drawn">0</b></span><span>Discard <b id="discn">0</b></span><span>Exhaust <b id="exhn">0</b></span></div></section>
+<div id="center"><div id="banner" style="text-align:center;font-size:15px;letter-spacing:.3em;color:var(--gold2)">⚔️ FLOOR <span id="floorn">1</span> ⚔️</div><div id="log"></div><div id="relics"></div>
+<div id="controls"><span id="energy"></span><span id="chain"></span>
+<button id="endturn">End Turn ⏎</button></div></div>
+<section class="fighter enemy" id="enemyBox"><div class="face" id="enemyFace">👹</div><h2 id="enemyName">—</h2>
+<div class="sub" id="enemySub"></div>
+<div class="bar"><i id="enemyBar"></i><span id="enemyHp"></span></div><div class="chips" id="enemyChips"></div>
+<div id="intent">—</div></section>
+</div>
+<div id="hand"></div>
+</div>
+<div class="overlay" id="overlay"><div class="panel" id="panel"></div></div>
+<script>
+"use strict";
+/* ===== Emberfall Relics — original deckbuilding climb =====
+   Eight floors, one deck you forge as you go. The hook is the CHAIN:
+   playing cards of the same type back-to-back stacks a multiplier on
+   attack damage, so sequencing a hand matters as much as its contents.
+   Enemies telegraph intents; poison ticks, block soaks, relics bend rules. */
+const $=id=>document.getElementById(id);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+let seed=(Date.now()%2147483647)||1, dailyMode=false;
+function rng(){seed=(seed*48271)%2147483647;return seed/2147483647}
+function ri(a,b){return a+Math.floor(rng()*(b-a+1))}
+function pick(a){return a[Math.floor(rng()*a.length)]}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+
+/* Card pool: [id,name,cost,type,rarity,art,text,fx] fx keys:
+   dmg, hits, block, draw, energy, poison, str, weak, heal, exhaustSelf, chainBonus */
+const CARDS={
+ strike:{n:"Ember Strike",c:1,t:"attack",r:"common",a:"🗡️",x:"Deal 7 damage.",fx:{dmg:7}},
+ guard:{n:"Cinder Guard",c:1,t:"skill",r:"common",a:"🛡️",x:"Gain 8 Block.",fx:{block:8}},
+ jab:{n:"Quick Jab",c:0,t:"attack",r:"common",a:"👊",x:"Deal 4 damage. Draw 1.",fx:{dmg:4,draw:1}},
+ venom:{n:"Venom Vial",c:1,t:"skill",r:"common",a:"🧪",x:"Apply 4 Poison.",fx:{poison:4}},
+ heavy:{n:"Anvil Fall",c:2,t:"attack",r:"common",a:"⚒️",x:"Deal 15 damage.",fx:{dmg:15}},
+ wall:{n:"Stonewall",c:2,t:"skill",r:"common",a:"🧱",x:"Gain 15 Block.",fx:{block:15}},
+ flurry:{n:"Twin Flurry",c:1,t:"attack",r:"common",a:"🌪️",x:"Deal 4 damage twice.",fx:{dmg:4,hits:2}},
+ sip:{n:"Ember Sip",c:0,t:"skill",r:"common",a:"🍵",x:"Gain 1 Energy. Exhaust.",fx:{energy:1,exhaustSelf:1}},
+ focus:{n:"Kindle",c:1,t:"power",r:"uncommon",a:"🔥",x:"Gain 2 Strength.",fx:{str:2}},
+ hex:{n:"Ash Hex",c:1,t:"skill",r:"uncommon",a:"🌫️",x:"Enemy Weak 2 turns. Draw 1.",fx:{weak:2,draw:1}},
+ leech:{n:"Blood Ember",c:1,t:"attack",r:"uncommon",a:"🩸",x:"Deal 8. Heal 3.",fx:{dmg:8,heal:3}},
+ barrage:{n:"Cinder Barrage",c:2,t:"attack",r:"uncommon",a:"☄️",x:"Deal 3 damage 4 times.",fx:{dmg:3,hits:4}},
+ aegis:{n:"Aegis Oath",c:1,t:"skill",r:"uncommon",a:"✨",x:"Gain 6 Block. Draw 2.",fx:{block:6,draw:2}},
+ toxins:{n:"Toxin Bloom",c:2,t:"skill",r:"uncommon",a:"🍄",x:"Apply 8 Poison.",fx:{poison:8}},
+ surge:{n:"Surge",c:0,t:"power",r:"uncommon",a:"⚡",x:"Next chain step +1. Exhaust.",fx:{chainBonus:1,exhaustSelf:1}},
+ mend:{n:"Mend",c:1,t:"skill",r:"uncommon",a:"💚",x:"Heal 7. Exhaust.",fx:{heal:7,exhaustSelf:1}},
+ executioner:{n:"Executioner",c:2,t:"attack",r:"rare",a:"🪓",x:"Deal 12. Double if enemy Poisoned.",fx:{dmg:12,exec:1}},
+ phoenix:{n:"Phoenix Heart",c:2,t:"power",r:"rare",a:"🐦‍🔥",x:"Gain 3 Strength. Heal 6.",fx:{str:3,heal:6}},
+ avalanche:{n:"Avalanche",c:3,t:"attack",r:"rare",a:"🏔️",x:"Deal 26 damage.",fx:{dmg:26}},
+ bastion:{n:"Bastion",c:2,t:"skill",r:"rare",a:"🏰",x:"Gain 12 Block and 1 Energy.",fx:{block:12,energy:1}},
+ starfall:{n:"Starfall",c:2,t:"attack",r:"rare",a:"🌠",x:"Deal 6 damage 3 times. Draw 1.",fx:{dmg:6,hits:3,draw:1}},
+};
+const REWARD_POOL=Object.keys(CARDS).filter(k=>!["strike","guard"].includes(k));
+const RELICS=[
+ {id:"bell",n:"🔔 Ember Bell",x:"+1 Energy on turn 1 of each fight."},
+ {id:"fang",n:"🦷 Venom Fang",x:"Poison deals +2 each tick."},
+ {id:"heart",n:"❤️ Coal Heart",x:"+12 Max HP, heal 12."},
+ {id:"lens",n:"🔍 Chain Lens",x:"Chain multiplier grows twice as fast."},
+ {id:"boots",n:"🥾 Swift Boots",x:"Draw +1 card each turn."},
+ {id:"coin",n:"🪙 Gilded Coin",x:"+40% gold from fights."},
+];
+/* Enemy ladder: intent cycles [kind,value,label]; kinds atk/block/buff/poison/heal */
+const ENEMIES=[
+ {n:"Soot Imp",face:"👺",hp:34,sub:"It giggles through the smoke.",gold:18,cycle:[["atk",6],["atk",8],["block",6]]},
+ {n:"Cinder Hound",face:"🐺",hp:46,sub:"Teeth like struck matches.",gold:22,cycle:[["atk",9],["atk",6],["atk",11]]},
+ {n:"Ash Acolyte",face:"🧌",hp:55,sub:"Chants in a dead tongue.",gold:26,cycle:[["buff",2],["atk",8],["poison",3]]},
+ {n:"Rust Golem",face:"🤖",hp:74,sub:"Slow. Then not slow.",gold:32,cycle:[["block",12],["atk",13],["atk",9]]},
+ {n:"Venom Matron",face:"🕷️",hp:68,sub:"Her brood watches from the rafters.",gold:38,cycle:[["poison",4],["atk",10],["heal",8]]},
+ {n:"Storm Revenant",face:"👻",hp:84,sub:"It remembers drowning.",gold:44,cycle:[["atk",12],["atk",7],["buff",2],["atk",15]]},
+ {n:"Obsidian Knight",face:"♞",hp:102,sub:"Armor fused shut by dragonfire.",gold:54,cycle:[["block",14],["atk",14],["atk",10],["atk",18]]},
+ {n:"The Emberfall Dragon",face:"🐲",hp:138,sub:"The mountain itself, awake.",gold:90,cycle:[["atk",14],["poison",5],["atk",11],["buff",2],["atk",20]]},
+];
+const ACH=[
+ {id:"first",n:"First Blood",x:"Win a fight",test:s=>s.wins>=1},
+ {id:"chain4",n:"Chain Reaction",x:"Reach a 4-chain",test:s=>s.bestChain>=4},
+ {id:"poison20",n:"Slow Death",x:"Stack 20 Poison",test:s=>s.maxPoison>=20},
+ {id:"flawless",n:"Untouched",x:"Win a fight at full HP",test:s=>s.flawless},
+ {id:"rich",n:"Gilded",x:"Hold 150 gold",test:s=>s.gold>=150},
+ {id:"climb",n:"Dragonslayer",x:"Beat the Emberfall Dragon",test:s=>s.wins>=8},
+];
+
+let S=null, soundOn=true, AC=null;
+function beep(f,d=0.09,type="sine",g=0.05){if(!soundOn)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();
+ const o=AC.createOscillator(),v=AC.createGain();o.type=type;o.frequency.value=f;v.gain.value=g;
+ o.connect(v);v.connect(AC.destination);o.start();v.gain.exponentialRampToValueAtTime(0.0001,AC.currentTime+d);o.stop(AC.currentTime+d)}catch(e){}}
+function log(html,sys){const p=document.createElement("p");if(sys)p.className="sys";p.innerHTML=html;$("log").appendChild(p);$("log").scrollTop=1e6}
+function floatNum(el,txt,color){const r=el.getBoundingClientRect(),d=document.createElement("div");
+ d.className="float";d.textContent=txt;if(color)d.style.color=color;
+ d.style.left=(r.left+r.width/2-20+ri(-24,24))+"px";d.style.top=(r.top+30)+"px";
+ document.body.appendChild(d);setTimeout(()=>d.remove(),1000)}
+function hasRelic(id){return S.relics.some(r=>r.id===id)}
+function newRun(daily){
+ dailyMode=!!daily;
+ seed=daily?(()=>{const d=new Date();return d.getFullYear()*372+(d.getMonth()+1)*31+d.getDate()})():(Date.now()%2147483647)||7;
+ S={floor:0,hp:64,maxHp:64,gold:30,score:0,wins:0,bestChain:0,maxPoison:0,flawless:false,
+    deck:["strike","strike","strike","strike","guard","guard","guard","jab","venom","sip"],
+    relics:[],ach:JSON.parse(localStorage.getItem("emberfall-ach")||"[]"),over:false};
+ $("log").innerHTML="";
+ log(daily?"📅 <b>Daily climb</b> — same seed for everyone today.":"🔥 A new climb begins. Eight floors. One dragon.",true);
+ startFight();
+}
+function startFight(){
+ const e=ENEMIES[S.floor];
+ S.enemy={...e,maxHp:e.hp,block:0,poison:0,str:0,weak:0,step:0};
+ S.hero={block:0,str:0,weak:0};
+ S.draw=shuffle([...S.deck]);S.discard=[];S.exhaust=[];S.hand=[];
+ S.turn=0;S.chain=0;S.lastType=null;S.chainBonus=0;S.busy=false;
+ log(`— <b>Floor ${S.floor+1}: ${e.n}</b> (${e.hp} HP) —`,true);
+ nextTurn(true);render();
+}
+function intent(){const c=S.enemy.cycle[S.enemy.step%S.enemy.cycle.length];return{kind:c[0],val:c[1]}}
+function intentText(){const i=intent(),e=S.enemy;
+ if(i.kind==="atk"){let v=i.val+e.str;if(e.weak>0)v=Math.floor(v*0.75);return`⚔️ Intends to attack for <b>${v}</b>`}
+ if(i.kind==="block")return`🛡️ Intends to gain <b>${i.val}</b> Block`;
+ if(i.kind==="buff")return`💪 Intends to gain <b>${i.val}</b> Strength`;
+ if(i.kind==="poison")return`🧪 Intends to poison you (<b>${i.val}</b>)`;
+ return`💚 Intends to heal <b>${i.val}</b>`}
+function drawCards(n){for(let k=0;k<n;k++){
+ if(!S.draw.length){if(!S.discard.length)break;S.draw=shuffle(S.discard);S.discard=[];log("Discard shuffled back into the draw pile.",true)}
+ if(S.hand.length>=10){S.discard.push(S.draw.pop());continue}
+ S.hand.push(S.draw.pop())}}
+function nextTurn(first){
+ S.turn++;S.hero.block=0;S.chain=0;S.lastType=null;
+ S.energy=3+((first&&hasRelic("bell"))?1:0);
+ drawCards(5+(hasRelic("boots")?1:0));
+ if(S.hero.weak>0)S.hero.weak--;
+}
+function chainMult(){const step=hasRelic("lens")?0.5:0.25;return 1+Math.max(0,S.chain-1)*step}
+function damageEnemy(raw){
+ let dmg=Math.max(0,Math.round(raw));
+ const soaked=Math.min(S.enemy.block,dmg);S.enemy.block-=soaked;dmg-=soaked;
+ S.enemy.hp-=dmg;floatNum($("enemyBox"),"-"+(dmg+soaked),soaked&&!dmg?"#9fd8ff":"#ffb27d");
+ $("enemyBox").classList.add("hit");setTimeout(()=>$("enemyBox").classList.remove("hit"),200);
+ return dmg+soaked;
+}
+function damageHero(raw){
+ let dmg=Math.max(0,Math.round(raw));
+ const soaked=Math.min(S.hero.block,dmg);S.hero.block-=soaked;dmg-=soaked;
+ S.hp-=dmg;floatNum($("heroBox"),"-"+(dmg+soaked),soaked&&!dmg?"#9fd8ff":"#ff8a7d");
+ $("heroBox").classList.add("hit");setTimeout(()=>$("heroBox").classList.remove("hit"),200);
+ beep(160,0.12,"sawtooth",0.04);
+}
+function playCard(idx){
+ if(!S||S.over||S.busy)return;
+ const id=S.hand[idx],c=CARDS[id];
+ if(c.c>S.energy){beep(120,0.08,"square",0.03);return}
+ S.energy-=c.c;S.hand.splice(idx,1);
+ /* chain bookkeeping: same type as previous card extends the chain */
+ if(c.t===S.lastType)S.chain+=1+S.chainBonus;else S.chain=1;
+ S.chainBonus=0;S.lastType=c.t;
+ S.bestChain=Math.max(S.bestChain,S.chain);
+ const f=c.fx,mult=chainMult();let notes=[];
+ if(f.dmg){const hits=f.hits||1;let per=f.dmg+S.hero.str;
+   if(f.exec&&S.enemy.poison>0)per*=2;
+   per=Math.round(per*mult);
+   for(let h=0;h<hits;h++){damageEnemy(per);if(S.enemy.hp<=0)break}
+   notes.push(`dealt <b>${per*hits}</b>${mult>1?` (chain ×${mult.toFixed(2)})`:""}`);beep(520+S.chain*60,0.08,"triangle",0.05)}
+ if(f.block){S.hero.block+=f.block;notes.push(`+${f.block} Block`);beep(340,0.08)}
+ if(f.poison){S.enemy.poison+=f.poison;S.maxPoison=Math.max(S.maxPoison,S.enemy.poison);notes.push(`applied ${f.poison} Poison`)}
+ if(f.str){S.hero.str+=f.str;notes.push(`+${f.str} Strength`)}
+ if(f.weak){S.enemy.weak+=f.weak;notes.push(`Weak ${f.weak}`)}
+ if(f.heal){S.hp=clamp(S.hp+f.heal,0,S.maxHp);notes.push(`healed ${f.heal}`);floatNum($("heroBox"),"+"+f.heal,"#a8e063")}
+ if(f.energy){S.energy+=f.energy;notes.push(`+${f.energy} Energy`)}
+ if(f.chainBonus){S.chainBonus+=f.chainBonus;notes.push("next chain step +1")}
+ if(f.draw)drawCards(f.draw);
+ log(`${c.a} <b>${c.n}</b>${notes.length?" — "+notes.join(", "):""}.`);
+ (f.exhaustSelf?S.exhaust:S.discard).push(id);
+ checkAch();render();
+ if(S.enemy.hp<=0)winFight();
+}
+function endTurn(){
+ if(!S||S.over||S.busy)return;S.busy=true;
+ S.discard.push(...S.hand);S.hand=[];render();
+ setTimeout(()=>{
+  const e=S.enemy,i=intent();e.step++;
+  if(e.poison>0){const tick=e.poison+(hasRelic("fang")?2:0);e.hp-=tick;e.poison=Math.max(0,e.poison-1);
+    log(`🧪 Poison ticks for <b>${tick}</b> on ${e.n}.`);floatNum($("enemyBox"),"-"+tick,"#a8e063");
+    if(e.hp<=0){S.busy=false;render();winFight();return}}
+  if(i.kind==="atk"){let v=i.val+e.str;if(e.weak>0)v=Math.floor(v*0.75);
+    log(`${e.face} <b>${e.n}</b> attacks for ${v}.`);damageHero(v)}
+  else if(i.kind==="block"){e.block+=i.val;log(`${e.face} <b>${e.n}</b> gains ${i.val} Block.`)}
+  else if(i.kind==="buff"){e.str+=i.val;log(`${e.face} <b>${e.n}</b> gains ${i.val} Strength.`)}
+  else if(i.kind==="poison"){S.heroPoison=(S.heroPoison||0)+i.val;log(`${e.face} <b>${e.n}</b> poisons you (${i.val}).`)}
+  else{e.hp=clamp(e.hp+i.val,0,e.maxHp);log(`${e.face} <b>${e.n}</b> heals ${i.val}.`)}
+  if(e.weak>0)e.weak--;
+  if(S.heroPoison>0){S.hp-=S.heroPoison;log(`🧪 Your poison ticks for ${S.heroPoison}.`);S.heroPoison=Math.max(0,S.heroPoison-1)}
+  render();
+  if(S.hp<=0){gameOver(false);return}
+  S.busy=false;nextTurn(false);render();
+ },650);
+}
+function winFight(){
+ const e=S.enemy;S.wins++;
+ if(S.hp>=S.maxHp)S.flawless=true;
+ let g=Math.round(e.gold*(hasRelic("coin")?1.4:1))+ri(0,8);
+ S.hp=clamp(S.hp+5,0,S.maxHp);S.gold+=g;S.score+=100+S.floor*60+Math.round(S.hp);
+ log(`🏆 <b>${e.n} defeated!</b> +${g} gold.`,true);beep(880,0.16,"triangle",0.06);
+ checkAch();render();
+ if(S.floor>=ENEMIES.length-1){gameOver(true);return}
+ rewardScreen();
+}
+function checkAch(){for(const a of ACH){if(!S.ach.includes(a.id)&&a.test(S)){S.ach.push(a.id);
+ localStorage.setItem("emberfall-ach",JSON.stringify(S.ach));
+ log(`🎖️ Achievement unlocked: <b>${a.n}</b> — ${a.x}.`,true);S.score+=50}}}
+
+function chips(el,list){el.innerHTML=list.filter(Boolean).map(x=>`<span class="chip ${x[0]}">${x[1]}</span>`).join("")}
+function cardHTML(id,idx,clickable){
+ const c=CARDS[id],cant=S&&c.c>S.energy;
+ return`<div class="card ${c.r} ${c.t} ${cant&&clickable?"cant":""}" ${clickable?`data-idx="${idx}"`:`data-reward="${id}"`}>
+ <div class="cost">${c.c}</div><h3>${c.n}</h3><div class="art">${c.a}</div>
+ <div class="type">${c.r} · ${c.t}</div><div class="txt">${c.x}</div>
+ ${clickable?`<div class="key">${idx+1}</div>`:""}</div>`;
+}
+function render(){
+ if(!S)return;
+ $("floorn").textContent=S.floor+1;$("gold").textContent=S.gold;$("deckn").textContent=S.deck.length;
+ $("score").textContent=S.score;$("bestchain").textContent=S.bestChain;
+ $("map").innerHTML=ENEMIES.map((e,i)=>
+  `<div class="node ${i<S.floor?"done":i===S.floor?"now":""}">${i<S.floor?"✓":e.face} ${e.n.split(" ").pop()}</div>`).join("");
+ $("heroBar").style.width=clamp(S.hp/S.maxHp*100,0,100)+"%";
+ $("heroHp").textContent=`${Math.max(0,S.hp)} / ${S.maxHp} HP`;
+ chips($("heroChips"),[S.hero.block&&["block",`🛡️ ${S.hero.block} Block`],
+   S.hero.str&&["str",`💪 ${S.hero.str} Str`],S.heroPoison&&["poison",`🧪 ${S.heroPoison} Poison`]]);
+ const e=S.enemy;
+ $("enemyFace").textContent=e.face;$("enemyName").textContent=e.n;$("enemySub").textContent=e.sub;
+ $("enemyBar").style.width=clamp(e.hp/e.maxHp*100,0,100)+"%";
+ $("enemyHp").textContent=`${Math.max(0,e.hp)} / ${e.maxHp} HP`;
+ chips($("enemyChips"),[e.block&&["block",`🛡️ ${e.block} Block`],e.poison&&["poison",`🧪 ${e.poison} Poison`],
+   e.str&&["str",`💪 ${e.str} Str`],e.weak&&["weak",`🌫️ Weak ${e.weak}`]]);
+ $("intent").innerHTML=intentText();
+ $("relics").innerHTML=S.relics.length?S.relics.map(r=>`<span class="relic" title="${r.x}">${r.n}</span>`).join("")
+   :`<span style="color:var(--mut);font-size:13px">No relics yet — beat floor 3 and 6 to claim one.</span>`;
+ $("energy").textContent="◆".repeat(S.energy)+"◇".repeat(Math.max(0,3-S.energy));
+ $("chain").textContent=S.chain>1?`⛓️ Chain ×${S.chain} — attack damage ×${chainMult().toFixed(2)}`:
+   S.lastType?`⛓️ Chain 1 (${S.lastType}) — play another ${S.lastType} to multiply`:"";
+ $("drawn").textContent=S.draw.length;$("discn").textContent=S.discard.length;$("exhn").textContent=S.exhaust.length;
+ $("hand").innerHTML=S.hand.map((id,i)=>cardHTML(id,i,true)).join("");
+ document.querySelectorAll("#hand .card").forEach(el=>el.onclick=()=>playCard(+el.dataset.idx));
+ $("endturn").disabled=S.busy||S.over;
+}
+function showPanel(html){$("panel").innerHTML=html;$("overlay").classList.remove("hidden")}
+function hidePanel(){$("overlay").classList.add("hidden")}
+function rewardScreen(){
+ const rareBoost=S.floor*0.04;
+ const opts=[];while(opts.length<3){
+   const roll=rng();let pool=REWARD_POOL.filter(k=>{
+     const r=CARDS[k].r;return roll<0.12+rareBoost?r==="rare":roll<0.5?r==="uncommon":r==="common"});
+   const c=pick(pool.length?pool:REWARD_POOL);if(!opts.includes(c))opts.push(c)}
+ const relicFloor=(S.floor===2||S.floor===5);
+ const relicOpts=relicFloor?shuffle(RELICS.filter(r=>!hasRelic(r.id))).slice(0,2):[];
+ showPanel(`<h2>🏆 Floor ${S.floor+1} cleared</h2>
+ <p>Choose a card for your deck (${S.deck.length} cards). HP ${S.hp}/${S.maxHp} · Gold ${S.gold} · Score ${S.score}</p>
+ <div class="choices">${opts.map(id=>cardHTML(id,0,false)).join("")}</div>
+ ${relicOpts.length?`<p>…and claim a relic:</p><div class="choices">${relicOpts.map(r=>
+   `<button class="ghostbtn" data-relic="${r.id}" style="font-size:16px">${r.n}<br><small>${r.x}</small></button>`).join("")}</div>`:""}
+ <button class="ghostbtn" id="skipbtn">Skip card (+15 gold)</button>
+ <button class="ghostbtn" id="restbtn">Rest instead (heal 14)</button>`);
+ let pickedCard=null,pickedRelic=!relicOpts.length;
+ const maybeGo=()=>{if(pickedCard!==null&&pickedRelic){hidePanel();S.floor++;startFight()}};
+ document.querySelectorAll("[data-reward]").forEach(el=>el.onclick=()=>{
+   S.deck.push(el.dataset.reward);log(`🃏 Added <b>${CARDS[el.dataset.reward].n}</b> to the deck.`,true);
+   pickedCard=el.dataset.reward;document.querySelectorAll("[data-reward]").forEach(x=>x.style.opacity=.35);el.style.opacity=1;maybeGo()});
+ document.querySelectorAll("[data-relic]").forEach(el=>el.onclick=()=>{
+   const r=RELICS.find(x=>x.id===el.dataset.relic);S.relics.push(r);
+   if(r.id==="heart"){S.maxHp+=12;S.hp+=12}
+   log(`✨ Relic claimed: <b>${r.n}</b> — ${r.x}`,true);pickedRelic=true;
+   document.querySelectorAll("[data-relic]").forEach(x=>x.style.opacity=.35);el.style.opacity=1;maybeGo()});
+ $("skipbtn").onclick=()=>{if(pickedCard!==null)return;S.gold+=15;pickedCard="skip";maybeGo()};
+ $("restbtn").onclick=()=>{if(pickedCard!==null)return;S.hp=clamp(S.hp+14,0,S.maxHp);pickedCard="rest";maybeGo()};
+}
+function gameOver(won){
+ S.over=true;render();
+ const best=+localStorage.getItem("emberfall-best")||0;
+ if(S.score>best)localStorage.setItem("emberfall-best",S.score);
+ const streakKey="emberfall-streak",today=new Date().toDateString();
+ let streak=JSON.parse(localStorage.getItem(streakKey)||'{"n":0,"last":""}');
+ if(dailyMode&&streak.last!==today){streak.n=(Date.now()-new Date(streak.last).getTime()<1728e5)?streak.n+1:1;streak.last=today;
+   localStorage.setItem(streakKey,JSON.stringify(streak))}
+ showPanel(`<h2>${won?"🐲 DRAGON SLAIN":"💀 The climb ends"}</h2>
+ <p>${won?"The Emberfall Dragon crashes into the caldera. The relics are yours, Emberkeeper.":
+   `You fell on floor ${S.floor+1} to ${S.enemy.n}. The mountain keeps its relics — this time.`}</p>
+ <p style="font-size:19px;color:var(--ink)">Score <b>${S.score}</b> · Best ${Math.max(best,S.score)} ·
+ Floors ${S.wins}/8 · Best chain ⛓️${S.bestChain} · Gold ${S.gold}${dailyMode?` · Daily streak ${streak.n}`:""}</p>
+ <p>🎖️ ${ACH.map(a=>`${S.ach.includes(a.id)?"✅":"⬜"} ${a.n}`).join(" &nbsp; ")}</p>
+ <button class="bigbtn" id="againbtn">Climb again</button>
+ <button class="ghostbtn" id="dailybtn2">📅 Daily climb</button>`);
+ $("againbtn").onclick=()=>{hidePanel();newRun(false)};
+ $("dailybtn2").onclick=()=>{hidePanel();newRun(true)};
+}
+function helpScreen(){
+ showPanel(`<h2>How to climb</h2>
+ <p style="text-align:left">🃏 Each turn: <b>3 Energy</b>, draw 5. Click a card (or press 1–9) to play it; Space ends the turn.<br>
+ ⛓️ <b>The Chain:</b> playing cards of the same type (attack / skill / power) back-to-back stacks a damage multiplier — ×1.25, ×1.5, ×1.75… Sequence your hand!<br>
+ ⚔️ Enemies telegraph their next move. Block soaks damage and resets each turn. Poison ticks at end of turn and decays by 1.<br>
+ 🏆 Win a floor, draft 1 of 3 cards (or rest / take gold). Relics on floors 3 and 6 bend the rules.<br>
+ 🐲 Eight floors. The last one breathes fire.</p>
+ <button class="bigbtn" id="closehelp">Back to the climb</button>`);
+ $("closehelp").onclick=()=>{if(S&&!S.over&&S.floor>=0&&$("hand").children.length!==undefined&&started)hidePanel();else startScreen()};
+}
+let started=false;
+function startScreen(){
+ showPanel(`<h2>🔥 EMBERFALL RELICS</h2>
+ <p>Eight floors up a burning mountain. Forge a deck card by card,<br>
+ chain same-type cards to multiply your damage, and slay the dragon.</p>
+ <p>🃏 21 original cards &nbsp;·&nbsp; ✨ 6 relics &nbsp;·&nbsp; 👹 8 telegraphed enemies<br>
+ ⛓️ chain multipliers &nbsp;·&nbsp; 🧪 poison &nbsp;·&nbsp; 📅 daily seed &nbsp;·&nbsp; 🎖️ achievements</p>
+ <button class="bigbtn" id="startbtn">Begin the climb</button>
+ <button class="ghostbtn" id="startdaily">📅 Daily climb</button>
+ <button class="ghostbtn" id="starthelp">? Rules</button>`);
+ $("startbtn").onclick=()=>{started=true;hidePanel();newRun(false)};
+ $("startdaily").onclick=()=>{started=true;hidePanel();newRun(true)};
+ $("starthelp").onclick=helpScreen;
+}
+$("endturn").onclick=endTurn;
+$("helpbtn").onclick=helpScreen;
+$("dailybtn").onclick=()=>{started=true;hidePanel();newRun(true)};
+$("soundbtn").onclick=()=>{soundOn=!soundOn;$("soundbtn").textContent=soundOn?"🔊":"🔇"};
+document.addEventListener("keydown",e=>{
+ if(!$("overlay").classList.contains("hidden"))return;
+ if(e.key>="1"&&e.key<="9")playCard(+e.key-1);
+ if(e.key===" "||e.key==="Enter"){e.preventDefault();endTurn()}
+});
+/* demo hook for screenshots: ?demo=1 starts mid-fight with a full hand */
+if(new URLSearchParams(location.search).has("demo")){
+ started=true;hidePanel();newRun(false);
+ S.relics.push(RELICS[3]);S.floor=2;S.score=420;S.gold=86;startFight();
+ S.hand=["barrage","flurry","executioner","aegis","venom"];S.energy=3;render();
+}else startScreen();
+</script></body></html>
